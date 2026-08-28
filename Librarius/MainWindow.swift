@@ -64,12 +64,14 @@ struct MainWindow: View {
             await withTaskGroup {  group in
                 for url in urls {
                     group.addTask {
-                        await createBook(for: url, of: CGSize(width: 200, height: 200), scale: 4.0)
+                        try? await createBook(for: url, of: CGSize(width: 200, height: 200), scale: 4.0)
                     }
                 }
                 
-                for await transferableBook in group {
-                    context.insert(Book(from: transferableBook))
+                for await result in group {
+                    if let book = result {
+                        context.insert(book)
+                    }
                 }
                 try? context.save()
             }
@@ -109,12 +111,14 @@ struct BookProvider: PreviewModifier {
         await withTaskGroup { tg in
             for _ in 0..<10 {
                 tg.addTask {
-                    await createBook(for: url, of: CGSize(width: 200, height: 2000), scale: 4.0)
+                    try? await createBook(for: url, of: CGSize(width: 200, height: 2000), scale: 4.0)
                 }
             }
             
-            for await transferableBook in tg {
-                let book = Book(from: transferableBook)
+            for await result in tg {
+                guard let book = result else {
+                    continue
+                }
                 book.addTag(Tag.examples.first!)
                 context.insert(book)
             }
